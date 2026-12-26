@@ -19,6 +19,18 @@
   const PAIR_RE = /^[A-Za-z0-9]{1,16}\s*\/\s*[A-Za-z0-9]{1,16}$/;
   const poolsByName = new Map();
 
+  // Order of the dollar columns in each site's pool rows.
+  const DOLLAR_COLUMNS = {
+    "orca.so": ["volume", "tvl", "fees24h", "rewards24h"],
+    "aerodrome.finance": ["volume", "fees24h", "tvl"],
+    "uniswap.org": ["tvl", "volume"],
+    "pancakeswap.finance": ["tvl", "volume"],
+  };
+  const siteHost = Object.keys(DOLLAR_COLUMNS).find(
+    (host) => location.hostname === host || location.hostname.endsWith(`.${host}`)
+  );
+  const dollarColumns = DOLLAR_COLUMNS[siteHost] || ["volume", "tvl"];
+
   function needlesFor(entry) {
     if (typeof entry === "string") return [entry];
     const fromNeedles = Array.isArray(entry.needles) ? entry.needles : [];
@@ -214,7 +226,7 @@
     for (const el of nodes) {
       if (el.children.length > 4) continue;
       const name = firstLine(el.innerText);
-      if (!PAIR_RE.test(name)) continue;
+      if (!PAIR_RE.test(name) || /\b(TVL|Farms)\b/i.test(name)) continue;
       const row = el.closest("tr, [role='row'], a") || climbRow(el);
       if (!row || seen.has(row)) continue;
       seen.add(row);
@@ -222,23 +234,34 @@
       const percents = [...text.matchAll(/(-?\d+(?:\.\d+)?)\s*%/g)].map((m) =>
         Number(m[1])
       );
-      const dollars = [...text.matchAll(/\$(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/g)].map(
-        (m) => parseNumber(`$${m[1]}`)
+      const dollars = [...text.matchAll(/\$\d[\d,]*(?:\.\d+)?(?:[KMBT]\b)?/gi)].map((m) =>
+        parseNumber(m[0])
       );
       let feePercent = null;
       let apyPercent = percents[0] ?? null;
       if (percents.length >= 2 && percents[0] <= 5) {
         feePercent = percents[0];
         apyPercent = percents[1];
+      } else if (siteHost === "aerodrome.finance") {
+        // A lone percent here is the fee tier; the APR columns read N/A.
+        feePercent = percents[0] ?? null;
+        apyPercent = null;
       }
+      const amounts = {};
+      dollarColumns.forEach((key, i) => {
+        amounts[key] = dollars[i] ?? null;
+      });
       pools.push({
         name,
         feePercent,
         apyPercent: Number.isFinite(apyPercent) ? apyPercent : null,
-        volume: dollars[0] ?? null,
-        tvl: dollars[1] ?? null,
-        fees24h: dollars[2] ?? null,
-        rewards24h: dollars[3] ?? null,
+        // Orca's "Yield / TVL" column covers 24h, not a year.
+        yieldIsDaily: siteHost === "orca.so",
+        volume: null,
+        tvl: null,
+        fees24h: null,
+        rewards24h: null,
+        ...amounts,
       });
     }
     return pools;
@@ -247,7 +270,7 @@
   function remember(pools) {
     for (const pool of pools) {
       if (!pool?.name) continue;
-      const key = pool.name.toLowerCase();
+      const key = globalThis.poolKey(pool);
       const prev = poolsByName.get(key);
       if (!prev || completeness(pool) >= completeness(prev)) {
         poolsByName.set(key, pool);
@@ -262,9 +285,12 @@
   }
 
   function scrape(root) {
-    remember(scrapeTables(root));
-    remember(scrapeHeaderFollowedByRows(root));
-    remember(scrapePairRows(root));
+    // Biggest pool last, so it wins when pair and fee tier are both equal.
+    const pairs = scrapePairRows(root).sort((a, b) => (a.tvl ?? 0) - (b.tvl ?? 0));
+    const pairNames = new Set(pairs.map((pool) => pool.name.toLowerCase()));
+    const mapped = [...scrapeTables(root), ...scrapeHeaderFollowedByRows(root)];
+    remember(mapped.filter((pool) => !pairNames.has(pool.name.toLowerCase())));
+    remember(pairs);
     return [...poolsByName.values()];
   }
 
@@ -292,6 +318,7 @@
     "PRE",
   ]);
 
+  // Text node -> { raw: the site's text, shown: what we last wrote }.
   const pageNumberOriginals = new WeakMap();
 
   function formatPageNumbers(root) {
@@ -319,11 +346,11 @@
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     for (const node of nodes) {
-      if (!pageNumberOriginals.has(node)) {
-        pageNumberOriginals.set(node, node.nodeValue);
-      }
-      const raw = pageNumberOriginals.get(node);
+      const saved = pageNumberOriginals.get(node);
+      // If the text isn't what we wrote, the site updated it: use the new value.
+      const raw = saved && saved.shown === node.nodeValue ? saved.raw : node.nodeValue;
       const next = compact ? rewrite(raw) : raw;
+      pageNumberOriginals.set(node, { raw, shown: next });
       if (next !== node.nodeValue) node.nodeValue = next;
     }
   }

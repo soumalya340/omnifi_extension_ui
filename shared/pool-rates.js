@@ -34,6 +34,7 @@ function classifyHeader(text) {
   if (t.includes("yield") || /\bapy\b/.test(t) || /\bapr\b/.test(t)) return "apy";
   if (t.includes("volume")) return "volume";
   if (t === "tvl" || t.startsWith("tvl ")) return "tvl";
+  if (t.includes("fee tier")) return "ignore";
   if (t.includes("fee")) return "fees";
   if (t.includes("reward")) return "rewards";
   if (t.includes("price") || t.includes("trend")) return "ignore";
@@ -47,7 +48,30 @@ function estimatePoolReturn(amountUsd, pool) {
   return amountUsd * (rate / 100);
 }
 
+/** The same pair can exist at several fee tiers; each is its own pool. */
+function poolKey(pool) {
+  return `${String(pool.name).toLowerCase()}|${pool.feePercent ?? ""}`;
+}
+
+/**
+ * Share of the pool's last-24h swap fees for a deposit of amountUsd.
+ * Uses the site's fee figure, or volume * fee tier when it shows none.
+ * Gross: ignores protocol cuts and concentrated-liquidity ranges.
+ */
+function estimateDailyFees(amountUsd, pool) {
+  if (!Number.isFinite(amountUsd) || amountUsd < 0) return null;
+  if (!(pool?.tvl > 0)) return null;
+  let fees = pool.fees24h;
+  if (fees == null && pool.volume != null && pool.feePercent != null) {
+    fees = pool.volume * (pool.feePercent / 100);
+  }
+  if (!Number.isFinite(fees)) return null;
+  return fees * (amountUsd / (pool.tvl + amountUsd));
+}
+
 if (typeof globalThis !== "undefined") {
+  globalThis.poolKey = poolKey;
+  globalThis.estimateDailyFees = estimateDailyFees;
   globalThis.parseCompactNumber = parseCompactNumber;
   globalThis.parsePercent = parsePercent;
   globalThis.classifyHeader = classifyHeader;

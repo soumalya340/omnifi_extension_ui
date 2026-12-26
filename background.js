@@ -1,3 +1,5 @@
+importScripts("shared/pool-rates.js");
+
 const resultsByTab = new Map();
 
 chrome.tabs.onRemoved.addListener((tabId) => {
@@ -15,7 +17,7 @@ function mergePools(lists) {
   for (const list of lists) {
     for (const pool of list || []) {
       if (!pool?.name) continue;
-      const key = String(pool.name).toLowerCase();
+      const key = poolKey(pool);
       const prev = byName.get(key);
       if (!prev || completeness(pool) >= completeness(prev)) {
         byName.set(key, pool);

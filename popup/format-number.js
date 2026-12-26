@@ -62,6 +62,25 @@ function formatReadableNumber(value) {
   return formatFullNumber(abs, sign);
 }
 
+function formatUsdc(value) {
+  const abs = Math.abs(value);
+  if (abs >= 1000 && compactNumbersEnabled) return `${formatReadableNumber(value)} USDC`;
+  if (abs > 0 && abs < 0.000001) return "<0.000001 USDC";
+  const digits = value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: abs < 1 ? 6 : 2,
+  });
+  return `${digits} USDC`;
+}
+
+/** Typed text -> "1,250,000.50": digits, commas, at most 6 decimals. */
+function formatUsdcInput(text) {
+  const [whole, ...rest] = String(text).replace(/[^\d.]/g, "").split(".");
+  const grouped = whole.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+$)/g, ",");
+  if (!rest.length) return grouped;
+  return `${grouped || "0"}.${rest.join("").slice(0, 6)}`;
+}
+
 function formatPageNumberMatch(match) {
   const hasDollar = match.includes("$");
   const n = Number(String(match).replace(/[$,]/g, ""));
@@ -115,6 +134,8 @@ function saveCompactNumbersSetting(enabled, callback) {
 if (typeof globalThis !== "undefined") {
   globalThis.COMPACT_NUMBERS_KEY = COMPACT_NUMBERS_KEY;
   globalThis.formatReadableNumber = formatReadableNumber;
+  globalThis.formatUsdc = formatUsdc;
+  globalThis.formatUsdcInput = formatUsdcInput;
   globalThis.rewriteLongNumbersInText = rewriteLongNumbersInText;
   globalThis.isCompactNumbersEnabled = isCompactNumbersEnabled;
   globalThis.setCompactNumbersEnabled = setCompactNumbersEnabled;

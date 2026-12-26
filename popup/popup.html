@@ -16,29 +16,30 @@
       <p id="status" class="status">Waiting for scan results.</p>
       <ul id="matches" class="matches" hidden></ul>
 
+      <label class="format-toggle" for="format-toggle">
+        <span>Number Formatter</span>
+        <input id="format-toggle" type="checkbox" role="switch" checked />
+      </label>
+
       <section class="yield" aria-labelledby="yield-heading">
-        <h2 id="yield-heading">Pool return</h2>
-        <div class="amount-row">
-          <label class="amount-label" for="amount-input">Amount</label>
-          <label class="format-toggle" for="format-toggle">
-            <span>K/M/B</span>
-            <input
-              id="format-toggle"
-              type="checkbox"
-              role="switch"
-              checked
-            />
-          </label>
+        <h2 id="yield-heading">Pool fees</h2>
+        <label class="amount-label" for="amount-input">Amount</label>
+        <div class="amount-field">
+          <input
+            id="amount-input"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0.00"
+            aria-describedby="amount-unit"
+            value=""
+          />
+          <span id="amount-unit" class="amount-unit">USDC</span>
         </div>
-        <input
-          id="amount-input"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          placeholder="Enter amount"
-          value=""
-        />
-        <p id="yield-note" class="yield-note">Enter an amount to estimate returns.</p>
+        <p id="yield-note" class="yield-note">Enter a USDC amount to estimate fees.</p>
+        <button id="sort-button" class="sort-button" type="button" hidden>
+          Fees: high to low ↓
+        </button>
         <ul id="yields" class="yields"></ul>
       </section>
     </main>
