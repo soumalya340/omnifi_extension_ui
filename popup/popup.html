@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OmniFi</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <p class="eyebrow">Protocol scan</p>
+        <h1>OmniFi</h1>
+        <p id="page-url" class="lede">Checking this page…</p>
+      </header>
+      <p id="status" class="status">Waiting for scan results.</p>
+      <ul id="matches" class="matches" hidden></ul>
+
+      <section class="yield" aria-labelledby="yield-heading">
+        <h2 id="yield-heading">Pool return</h2>
+        <label class="amount-label" for="amount-input">Amount</label>
+        <input
+          id="amount-input"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="Enter amount"
+          value=""
+        />
+        <p id="yield-note" class="yield-note">Enter an amount to estimate returns.</p>
+        <ul id="yields" class="yields"></ul>
+      </section>
+    </main>
+    <script src="format-number.js"></script>
+    <script src="../shared/pool-rates.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
