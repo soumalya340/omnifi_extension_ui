@@ -87,11 +87,35 @@ h1 {
   font-weight: 700;
 }
 
+.amount-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
 .amount-label {
   display: block;
-  margin-bottom: 4px;
   color: var(--muted);
   font-size: 12px;
+}
+
+.format-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.format-toggle input {
+  width: 32px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 #amount-input {

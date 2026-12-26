@@ -292,9 +292,15 @@
     "PRE",
   ]);
 
+  const pageNumberOriginals = new WeakMap();
+
   function formatPageNumbers(root) {
     const rewrite = globalThis.rewriteLongNumbersInText;
     if (typeof rewrite !== "function" || !root) return;
+    const compact =
+      typeof globalThis.isCompactNumbersEnabled === "function"
+        ? globalThis.isCompactNumbersEnabled()
+        : true;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         const parent = node.parentElement;
@@ -313,7 +319,11 @@
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     for (const node of nodes) {
-      const next = rewrite(node.nodeValue);
+      if (!pageNumberOriginals.has(node)) {
+        pageNumberOriginals.set(node, node.nodeValue);
+      }
+      const raw = pageNumberOriginals.get(node);
+      const next = compact ? rewrite(raw) : raw;
       if (next !== node.nodeValue) node.nodeValue = next;
     }
   }
@@ -331,7 +341,22 @@
     }
   });
 
-  report();
+  if (typeof globalThis.loadCompactNumbersSetting === "function") {
+    globalThis.loadCompactNumbersSetting(() => report());
+  } else {
+    report();
+  }
+
+  if (globalThis.chrome?.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      const key = globalThis.COMPACT_NUMBERS_KEY || "compactNumbers";
+      if (area !== "local" || !changes[key]) return;
+      if (typeof globalThis.setCompactNumbersEnabled === "function") {
+        globalThis.setCompactNumbersEnabled(changes[key].newValue !== false);
+      }
+      formatPageNumbers(document.body || document.documentElement);
+    });
+  }
 
   let timer = 0;
   const observer = new MutationObserver(() => {

@@ -1,7 +1,30 @@
 /**
- * < 1000 → full number, no suffix (999 stays 999).
- * >= 1000 → always abbreviated: K, M, B (T for 1e12+ so digits never run on).
+ * Compact ON: < 1000 plain; >= 1000 → K / M / B / T.
+ * Compact OFF: full digits, no abbreviation (comma grouped).
  */
+const COMPACT_NUMBERS_KEY = "compactNumbers";
+
+let compactNumbersEnabled = true;
+
+function isCompactNumbersEnabled() {
+  return compactNumbersEnabled;
+}
+
+function setCompactNumbersEnabled(enabled) {
+  compactNumbersEnabled = !!enabled;
+}
+
+function formatFullNumber(abs, sign) {
+  if (Number.isInteger(abs)) return sign + abs.toLocaleString("en-US");
+  return (
+    sign +
+    abs.toLocaleString("en-US", {
+      maximumFractionDigits: 4,
+      minimumFractionDigits: 0,
+    })
+  );
+}
+
 function formatReadableNumber(value) {
   if (value == null || value === "") return "--";
   const n = typeof value === "number" ? value : Number(String(value).replace(/,/g, ""));
@@ -14,6 +37,10 @@ function formatReadableNumber(value) {
   if (abs < 1000) {
     if (Number.isInteger(abs)) return sign + String(abs);
     return sign + String(Number(abs.toFixed(4)));
+  }
+
+  if (!compactNumbersEnabled) {
+    return formatFullNumber(abs, sign);
   }
 
   const units = [
@@ -32,7 +59,7 @@ function formatReadableNumber(value) {
     }
   }
 
-  return sign + String(abs);
+  return formatFullNumber(abs, sign);
 }
 
 function formatPageNumberMatch(match) {
@@ -44,6 +71,7 @@ function formatPageNumberMatch(match) {
 
 function rewriteLongNumbersInText(text) {
   if (!text || !/\d/.test(text)) return text;
+  if (!compactNumbersEnabled) return text;
   if (/(?:[$\d][\d,]*)\.\d+[KMBT]\b|\d+[KMBT]\b/.test(text) && !/\d{1,3}(?:,\d{3})+/.test(text)) {
     return text;
   }
@@ -61,7 +89,35 @@ function numberSpan(value) {
   return span;
 }
 
+function loadCompactNumbersSetting(callback) {
+  const done = (enabled) => {
+    setCompactNumbersEnabled(enabled);
+    if (typeof callback === "function") callback(enabled);
+  };
+  if (!globalThis.chrome?.storage?.local) {
+    done(true);
+    return;
+  }
+  chrome.storage.local.get({ [COMPACT_NUMBERS_KEY]: true }, (result) => {
+    done(result[COMPACT_NUMBERS_KEY] !== false);
+  });
+}
+
+function saveCompactNumbersSetting(enabled, callback) {
+  setCompactNumbersEnabled(enabled);
+  if (!globalThis.chrome?.storage?.local) {
+    if (typeof callback === "function") callback();
+    return;
+  }
+  chrome.storage.local.set({ [COMPACT_NUMBERS_KEY]: !!enabled }, callback);
+}
+
 if (typeof globalThis !== "undefined") {
+  globalThis.COMPACT_NUMBERS_KEY = COMPACT_NUMBERS_KEY;
   globalThis.formatReadableNumber = formatReadableNumber;
   globalThis.rewriteLongNumbersInText = rewriteLongNumbersInText;
+  globalThis.isCompactNumbersEnabled = isCompactNumbersEnabled;
+  globalThis.setCompactNumbersEnabled = setCompactNumbersEnabled;
+  globalThis.loadCompactNumbersSetting = loadCompactNumbersSetting;
+  globalThis.saveCompactNumbersSetting = saveCompactNumbersSetting;
 }

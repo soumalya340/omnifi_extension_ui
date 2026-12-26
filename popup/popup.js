@@ -178,8 +178,33 @@ function refreshScan() {
   });
 }
 
+function bindFormatToggle() {
+  const toggle = document.getElementById("format-toggle");
+  const apply = (enabled) => {
+    toggle.checked = enabled;
+    if (typeof globalThis.setCompactNumbersEnabled === "function") {
+      globalThis.setCompactNumbersEnabled(enabled);
+    }
+    render(lastScan);
+  };
+
+  if (typeof globalThis.loadCompactNumbersSetting === "function") {
+    globalThis.loadCompactNumbersSetting(apply);
+  }
+
+  toggle.addEventListener("change", () => {
+    const enabled = toggle.checked;
+    if (typeof globalThis.saveCompactNumbersSetting === "function") {
+      globalThis.saveCompactNumbersSetting(enabled, () => apply(enabled));
+    } else {
+      apply(enabled);
+    }
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("amount-input").addEventListener("input", renderYields);
+  bindFormatToggle();
   renderYields();
   refreshScan();
 });
