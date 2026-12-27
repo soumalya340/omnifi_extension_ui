@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OmniFi",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "description": "Scrapes pools on Orca, Aerodrome, Uniswap, and PancakeSwap pages and estimates returns.",
   "permissions": ["scripting", "activeTab", "storage"],
   "host_permissions": ["<all_urls>"],

@@ -31,47 +31,76 @@
           <input id="fees-toggle" class="switch" type="checkbox" role="switch" checked />
         </label>
         <div id="fees-body" class="panel-body">
-          <div class="amount-field">
-            <label for="amount-input">Amount</label>
-            <input
-              id="amount-input"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              placeholder="0.00"
-              aria-describedby="amount-unit"
-              value=""
-            />
-            <span id="amount-unit" class="amount-unit">USDC</span>
+          <div class="box">
+            <button
+              id="calculator-toggle"
+              class="box-toggle"
+              type="button"
+              aria-expanded="true"
+              aria-controls="calculator-body"
+            >
+              Pool Fees Calculator
+              <svg class="chevron" viewBox="0 0 12 8" aria-hidden="true">
+                <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+            </button>
+            <div id="calculator-body" class="amount-field">
+              <label for="amount-input">Amount</label>
+              <input
+                id="amount-input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0.00"
+                aria-describedby="amount-unit"
+                value=""
+              />
+              <span id="amount-unit" class="amount-unit">USDC</span>
+            </div>
           </div>
-          <div class="filters">
-            <label>
-              Min TVL
-              <select id="tvl-filter">
-                <option value="0">Any</option>
-                <option value="100000">$100K+</option>
-                <option value="1000000">$1M+</option>
-                <option value="10000000">$10M+</option>
-              </select>
-            </label>
-            <label>
-              Min 24h fees
-              <select id="fees-filter">
-                <option value="0">Any</option>
-                <option value="100">$100+</option>
-                <option value="1000">$1K+</option>
-                <option value="10000">$10K+</option>
-              </select>
-            </label>
-            <label>
-              Sort by
-              <select id="sort-by">
-                <option value="yours">Your fees</option>
-                <option value="total">24h fees</option>
-                <option value="tvl">TVL</option>
-              </select>
-            </label>
-            <button id="sort-button" class="sort-button" type="button">↓</button>
+          <div class="box">
+            <button
+              id="filters-toggle"
+              class="box-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="filters-body"
+            >
+              Filters
+              <span id="filters-summary" class="box-summary"></span>
+              <svg class="chevron" viewBox="0 0 12 8" aria-hidden="true">
+                <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+            </button>
+            <div id="filters-body" class="filters" hidden>
+              <label>
+                Min TVL
+                <select id="tvl-filter">
+                  <option value="0">Any</option>
+                  <option value="100000">$100K+</option>
+                  <option value="1000000">$1M+</option>
+                  <option value="10000000">$10M+</option>
+                </select>
+              </label>
+              <label>
+                Min 24h fees
+                <select id="fees-filter">
+                  <option value="0">Any</option>
+                  <option value="100">$100+</option>
+                  <option value="1000">$1K+</option>
+                  <option value="10000">$10K+</option>
+                </select>
+              </label>
+              <label>
+                Sort by
+                <select id="sort-by">
+                  <option value="yours">Your fees</option>
+                  <option value="total">24h fees</option>
+                  <option value="tvl">TVL</option>
+                </select>
+              </label>
+              <button id="sort-button" class="sort-button" type="button">↓</button>
+            </div>
           </div>
           <p id="yield-note" class="yield-note" role="status">Enter a USDC amount to estimate fees.</p>
           <ul id="yields" class="yields"></ul>

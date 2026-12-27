@@ -1,6 +1,8 @@
 /** Pool fees controls, remembered between popups. */
 const DEFAULT_VIEW = {
   checkFees: true,
+  calculatorOpen: true,
+  filtersOpen: false,
   minTvl: 0,
   minFees24h: 0,
   sortBy: "yours",
@@ -54,9 +56,21 @@ function passesFilters(row) {
   );
 }
 
+/** What the closed Filters box says, e.g. "TVL $1M+ · Fees $1K+ · Sort: TVL ↓". */
+function filterSummary({ minTvl, minFees24h, sortBy }) {
+  const label = (select) => select.selectedOptions[0]?.textContent ?? "";
+  const parts = [];
+  if (view.minTvl) parts.push(`TVL ${label(minTvl)}`);
+  if (view.minFees24h) parts.push(`Fees ${label(minFees24h)}`);
+  parts.push(`Sort: ${label(sortBy)} ${view.feesAscending ? "↑" : "↓"}`);
+  return parts.join(" · ");
+}
+
 function bindViewControls() {
   const storage = globalThis.chrome?.storage?.local;
   const toggle = document.getElementById("fees-toggle");
+  const calculator = document.getElementById("calculator-toggle");
+  const filters = document.getElementById("filters-toggle");
   const sortButton = document.getElementById("sort-button");
   const selects = {
     minTvl: document.getElementById("tvl-filter"),
@@ -67,8 +81,18 @@ function bindViewControls() {
   const show = () => {
     toggle.checked = view.checkFees;
     document.getElementById("fees-body").hidden = !view.checkFees;
+    calculator.setAttribute("aria-expanded", String(view.calculatorOpen));
+    document.getElementById("calculator-body").hidden = !view.calculatorOpen;
     for (const [key, select] of Object.entries(selects)) select.value = String(view[key]);
+    // "Your fees" only exists while the calculator is open.
+    selects.sortBy.querySelector('[value="yours"]').disabled = !view.calculatorOpen;
+    if (!view.calculatorOpen && view.sortBy === "yours") selects.sortBy.value = "total";
     sortButton.textContent = view.feesAscending ? "↑" : "↓";
+    filters.setAttribute("aria-expanded", String(view.filtersOpen));
+    document.getElementById("filters-body").hidden = !view.filtersOpen;
+    document.getElementById("filters-summary").textContent = view.filtersOpen
+      ? ""
+      : filterSummary(selects);
     const order = view.feesAscending ? "Lowest first" : "Highest first";
     sortButton.title = order;
     sortButton.setAttribute("aria-label", `Sort order: ${order.toLowerCase()}`);
@@ -85,6 +109,8 @@ function bindViewControls() {
     show();
   });
   toggle.addEventListener("change", () => update({ checkFees: toggle.checked }));
+  calculator.addEventListener("click", () => update({ calculatorOpen: !view.calculatorOpen }));
+  filters.addEventListener("click", () => update({ filtersOpen: !view.filtersOpen }));
   sortButton.addEventListener("click", () => update({ feesAscending: !view.feesAscending }));
   selects.minTvl.addEventListener("change", (e) => update({ minTvl: Number(e.target.value) }));
   selects.minFees24h.addEventListener("change", (e) =>
@@ -110,7 +136,7 @@ function renderYields() {
   }
 
   const amount = parseAmount(document.getElementById("amount-input").value);
-  const hasAmount = Number.isFinite(amount) && amount > 0;
+  const hasAmount = view.calculatorOpen && Number.isFinite(amount) && amount > 0;
   const rows = pools.map((pool) => ({
     pool,
     tvl: pool.tvl ?? null,
@@ -134,8 +160,10 @@ function renderYields() {
   note.textContent =
     count +
     (hasAmount
-      ? "Your estimated 24h fees, before protocol cut."
-      : "Enter an amount to see your share.");
+      ? "Your 24h estimate, before protocol cut."
+      : view.calculatorOpen
+        ? "Enter an amount to see your share."
+        : "Total fees each pool made in 24h.");
 }
 
 /** One pool. With no amount, the right side shows the pool's total fees instead. */
