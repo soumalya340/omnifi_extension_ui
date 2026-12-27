@@ -9,6 +9,8 @@ const DEFAULT_VIEW = {
   feesAscending: false,
 };
 const view = { ...DEFAULT_VIEW };
+// Ask the page itself only: hidden wallet iframes can reply first with no pools.
+const TOP_FRAME = { frameId: 0 };
 let lastScan = { pools: [], matches: [], pending: true };
 
 function setUrl(url) {
@@ -123,6 +125,13 @@ function formatUsd(value) {
   return `$${formatReadableNumber(Number(value.toFixed(2)))}`;
 }
 
+/** Uniswap only lists pools under /explore/pools. */
+function isUniswapWithoutPools(url) {
+  if (!URL.canParse(url || "")) return false;
+  const { hostname, pathname } = new URL(url);
+  return hostname === "app.uniswap.org" && !pathname.startsWith("/explore/pools");
+}
+
 function renderYields() {
   const list = document.getElementById("yields");
   const note = document.getElementById("yield-note");
@@ -131,7 +140,9 @@ function renderYields() {
 
   const pools = lastScan.pools || [];
   if (!pools.length) {
-    note.textContent = "No pools scraped on this page yet. Reload the tab.";
+    note.textContent = isUniswapWithoutPools(lastScan.url)
+      ? "This Uniswap page has no pool list. Open Explore, then Pools."
+      : "No pools scraped on this page yet. Reload the tab.";
     return;
   }
 
@@ -290,7 +301,7 @@ function injectAndRescan(tabId) {
       ],
     },
     () => {
-      chrome.tabs.sendMessage(tabId, { type: "RESCAN" }, (response) => {
+      chrome.tabs.sendMessage(tabId, { type: "RESCAN" }, TOP_FRAME, (response) => {
         if (chrome.runtime.lastError || !response) {
           chrome.runtime.sendMessage({ type: "GET_SCAN" }, render);
           return;
@@ -309,7 +320,7 @@ function refreshScan() {
       return;
     }
     setUrl(tab.url);
-    chrome.tabs.sendMessage(tab.id, { type: "RESCAN" }, (response) => {
+    chrome.tabs.sendMessage(tab.id, { type: "RESCAN" }, TOP_FRAME, (response) => {
       if (chrome.runtime.lastError || !response) {
         injectAndRescan(tab.id);
         return;

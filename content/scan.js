@@ -25,6 +25,7 @@
     "aerodrome.finance": ["volume", "fees24h", "tvl"],
     "uniswap.org": ["tvl", "volume"],
     "pancakeswap.finance": ["tvl", "volume"],
+    "pancake.xyz": ["tvl", "volume"],
   };
   const siteHost = Object.keys(DOLLAR_COLUMNS).find(
     (host) => location.hostname === host || location.hostname.endsWith(`.${host}`)
