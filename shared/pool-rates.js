@@ -54,23 +54,32 @@ function poolKey(pool) {
 }
 
 /**
- * Share of the pool's last-24h swap fees for a deposit of amountUsd.
+ * All swap fees the pool made in the last 24h, in USD.
  * Uses the site's fee figure, or volume * fee tier when it shows none.
+ */
+function poolFees24h(pool) {
+  let fees = pool?.fees24h;
+  if (fees == null && pool?.volume != null && pool?.feePercent != null) {
+    fees = pool.volume * (pool.feePercent / 100);
+  }
+  return Number.isFinite(fees) ? fees : null;
+}
+
+/**
+ * Share of the pool's last-24h swap fees for a deposit of amountUsd.
  * Gross: ignores protocol cuts and concentrated-liquidity ranges.
  */
 function estimateDailyFees(amountUsd, pool) {
   if (!Number.isFinite(amountUsd) || amountUsd < 0) return null;
   if (!(pool?.tvl > 0)) return null;
-  let fees = pool.fees24h;
-  if (fees == null && pool.volume != null && pool.feePercent != null) {
-    fees = pool.volume * (pool.feePercent / 100);
-  }
-  if (!Number.isFinite(fees)) return null;
+  const fees = poolFees24h(pool);
+  if (fees == null) return null;
   return fees * (amountUsd / (pool.tvl + amountUsd));
 }
 
 if (typeof globalThis !== "undefined") {
   globalThis.poolKey = poolKey;
+  globalThis.poolFees24h = poolFees24h;
   globalThis.estimateDailyFees = estimateDailyFees;
   globalThis.parseCompactNumber = parseCompactNumber;
   globalThis.parsePercent = parsePercent;

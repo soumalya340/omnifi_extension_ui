@@ -1,5 +1,12 @@
-const SORT_KEY = "feesAscending";
-let feesAscending = false;
+/** Pool fees controls, remembered between popups. */
+const DEFAULT_VIEW = {
+  checkFees: true,
+  minTvl: 0,
+  minFees24h: 0,
+  sortBy: "yours",
+  feesAscending: false,
+};
+const view = { ...DEFAULT_VIEW };
 let lastScan = { pools: [], matches: [], pending: true };
 
 function setUrl(url) {
@@ -31,41 +38,70 @@ function parseAmount(raw) {
   return Number(cleaned);
 }
 
-/** Orders { pool, fees } rows by fees; pools without fee data always go last. */
-function sortByFees(rows, ascending) {
+/** Orders rows by one of their numbers; rows without that number always go last. */
+function sortRows(rows, key, ascending) {
   return [...rows].sort((a, b) => {
-    if (a.fees == null || b.fees == null) return (a.fees == null) - (b.fees == null);
-    return ascending ? a.fees - b.fees : b.fees - a.fees;
+    if (a[key] == null || b[key] == null) return (a[key] == null) - (b[key] == null);
+    return ascending ? a[key] - b[key] : b[key] - a[key];
   });
 }
 
-function bindSortButton() {
-  const button = document.getElementById("sort-button");
-  const apply = (ascending) => {
-    feesAscending = ascending;
-    button.textContent = ascending ? "Fees: low to high ↑" : "Fees: high to low ↓";
+/** With a minimum set, a pool whose figure is unknown is left out. */
+function passesFilters(row) {
+  return (
+    (!view.minTvl || (row.tvl != null && row.tvl >= view.minTvl)) &&
+    (!view.minFees24h || (row.total != null && row.total >= view.minFees24h))
+  );
+}
+
+function bindViewControls() {
+  const storage = globalThis.chrome?.storage?.local;
+  const toggle = document.getElementById("fees-toggle");
+  const sortButton = document.getElementById("sort-button");
+  const selects = {
+    minTvl: document.getElementById("tvl-filter"),
+    minFees24h: document.getElementById("fees-filter"),
+    sortBy: document.getElementById("sort-by"),
+  };
+
+  const show = () => {
+    toggle.checked = view.checkFees;
+    document.getElementById("fees-body").hidden = !view.checkFees;
+    for (const [key, select] of Object.entries(selects)) select.value = String(view[key]);
+    sortButton.textContent = view.feesAscending ? "↑" : "↓";
+    const order = view.feesAscending ? "Lowest first" : "Highest first";
+    sortButton.title = order;
+    sortButton.setAttribute("aria-label", `Sort order: ${order.toLowerCase()}`);
     renderYields();
   };
-  const storage = globalThis.chrome?.storage?.local;
-  storage?.get({ [SORT_KEY]: false }, (saved) => apply(saved[SORT_KEY] === true));
-  button.addEventListener("click", () => {
-    apply(!feesAscending);
-    storage?.set({ [SORT_KEY]: feesAscending });
+  const update = (change) => {
+    Object.assign(view, change);
+    storage?.set(change);
+    show();
+  };
+
+  storage?.get(DEFAULT_VIEW, (saved) => {
+    Object.assign(view, saved);
+    show();
   });
+  toggle.addEventListener("change", () => update({ checkFees: toggle.checked }));
+  sortButton.addEventListener("click", () => update({ feesAscending: !view.feesAscending }));
+  selects.minTvl.addEventListener("change", (e) => update({ minTvl: Number(e.target.value) }));
+  selects.minFees24h.addEventListener("change", (e) =>
+    update({ minFees24h: Number(e.target.value) })
+  );
+  selects.sortBy.addEventListener("change", (e) => update({ sortBy: e.target.value }));
+}
+
+function formatUsd(value) {
+  return `$${formatReadableNumber(Number(value.toFixed(2)))}`;
 }
 
 function renderYields() {
-  const amount = parseAmount(document.getElementById("amount-input").value);
   const list = document.getElementById("yields");
   const note = document.getElementById("yield-note");
-  const sortButton = document.getElementById("sort-button");
   list.replaceChildren();
-  sortButton.hidden = true;
-
-  if (!Number.isFinite(amount) || amount < 0) {
-    note.textContent = "Enter a USDC amount to estimate fees.";
-    return;
-  }
+  if (!view.checkFees) return;
 
   const pools = lastScan.pools || [];
   if (!pools.length) {
@@ -73,47 +109,80 @@ function renderYields() {
     return;
   }
 
-  let missingFees = 0;
-  const rows = pools.map((pool) => ({ pool, fees: estimateDailyFees(amount, pool) }));
-  for (const { pool, fees } of sortByFees(rows, feesAscending)) {
-    const li = document.createElement("li");
-    li.className = "yield-row";
+  const amount = parseAmount(document.getElementById("amount-input").value);
+  const hasAmount = Number.isFinite(amount) && amount > 0;
+  const rows = pools.map((pool) => ({
+    pool,
+    tvl: pool.tvl ?? null,
+    total: poolFees24h(pool),
+    yours: hasAmount ? estimateDailyFees(amount, pool) : null,
+  }));
+  const shown = rows.filter(passesFilters);
 
-    const left = document.createElement("div");
-    const name = document.createElement("span");
-    name.className = "pool-name";
-    name.textContent = pool.name;
-    left.append(name);
-    const bits = [];
-    if (pool.feePercent != null) bits.push(`Fee tier ${pool.feePercent}%`);
-    if (pool.tvl != null) bits.push(`TVL $${formatReadableNumber(pool.tvl)}`);
-    if (bits.length) left.append(metaLine(bits.join(" · ")));
-
-    const right = document.createElement("div");
-    right.className = "pool-result";
-    const value = document.createElement("span");
-    value.className = "pool-return";
-    if (fees == null) {
-      missingFees += 1;
-      value.textContent = "No fee data";
-    } else {
-      value.textContent = `${formatUsdc(fees)}/day`;
-    }
-    right.append(value);
-    const yearly = pool.yieldIsDaily ? null : estimatePoolReturn(amount, pool);
-    if (pool.apyPercent != null && yearly != null) {
-      right.append(metaLine(`${formatUsdc(yearly)} / year at ${pool.apyPercent}% APR`));
-    }
-
-    li.append(left, right);
-    list.append(li);
+  // Without an amount there is no share to rank, so use the total fees on show.
+  const sortKey = view.sortBy === "yours" && !hasAmount ? "total" : view.sortBy;
+  for (const row of sortRows(shown, sortKey, view.feesAscending)) {
+    list.append(poolRow(row, hasAmount ? amount : null));
   }
 
-  sortButton.hidden = pools.length - missingFees < 2;
+  if (!shown.length) {
+    note.textContent = "No pools match these filters. Try a lower minimum.";
+    return;
+  }
+  const count =
+    shown.length === rows.length ? "" : `${shown.length} of ${rows.length} pools. `;
   note.textContent =
-    missingFees === pools.length
-      ? "Pools found, but no fee data on the rows."
-      : "Estimated fees per 24h, before any protocol cut.";
+    count +
+    (hasAmount
+      ? "Your estimated 24h fees, before protocol cut."
+      : "Enter an amount to see your share.");
+}
+
+/** One pool. With no amount, the right side shows the pool's total fees instead. */
+function poolRow({ pool, total, yours }, amount) {
+  const li = document.createElement("li");
+  li.className = "yield-row";
+
+  const left = document.createElement("div");
+  const name = document.createElement("span");
+  name.className = "pool-name";
+  name.textContent = pool.name;
+  left.append(name);
+  if (pool.feePercent != null) {
+    const tier = document.createElement("span");
+    tier.className = "pool-tier";
+    tier.title = "Fee tier";
+    tier.textContent = `${pool.feePercent}%`;
+    left.append(tier);
+  }
+  const bits = [];
+  if (pool.tvl != null) bits.push(`TVL ${formatUsd(pool.tvl)}`);
+  if (amount != null && total != null) bits.push(`24h fees ${formatUsd(total)}`);
+  if (bits.length) left.append(metaLine(bits.join(" · ")));
+
+  const right = document.createElement("div");
+  right.className = "pool-result";
+  const value = document.createElement("span");
+  value.className = "pool-return";
+  right.append(value);
+  if (amount == null && total != null) {
+    value.classList.add("is-total");
+    value.textContent = formatUsd(total);
+    right.append(metaLine("24h fees"));
+  } else if (amount == null || yours == null) {
+    value.classList.add("is-empty");
+    value.textContent = "No fee data";
+  } else {
+    value.textContent = `${formatUsdc(yours)}/day`;
+  }
+  const yearly =
+    amount == null || pool.yieldIsDaily ? null : estimatePoolReturn(amount, pool);
+  if (pool.apyPercent != null && yearly != null) {
+    right.append(metaLine(`${formatUsdc(yearly)}/yr at ${pool.apyPercent}% APR`));
+  }
+
+  li.append(left, right);
+  return li;
 }
 
 function metaLine(text) {
@@ -156,6 +225,7 @@ function render(result) {
     return;
   }
 
+  document.getElementById("status").dataset.state = pools.length ? "live" : "idle";
   if (pools.length) {
     setStatus([
       { kind: "number", value: pools.length },
@@ -248,7 +318,7 @@ function bindFormatToggle() {
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("amount-input").addEventListener("input", onAmountInput);
   bindFormatToggle();
-  bindSortButton();
+  bindViewControls();
   renderYields();
   refreshScan();
 });

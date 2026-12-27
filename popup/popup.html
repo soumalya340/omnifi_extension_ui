@@ -9,39 +9,79 @@
   <body>
     <main class="popup">
       <header class="header">
-        <p class="eyebrow">Protocol scan</p>
-        <h1>OmniFi</h1>
-        <p id="page-url" class="lede">Checking this page…</p>
+        <h1 class="brand">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="12.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+            <circle cx="16" cy="16" r="5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55" />
+            <circle cx="24.84" cy="7.16" r="3.2" fill="currentColor" />
+          </svg>
+          OmniFi
+        </h1>
+        <p id="page-url" class="site">Checking this page…</p>
       </header>
-      <p id="status" class="status">Waiting for scan results.</p>
-      <ul id="matches" class="matches" hidden></ul>
+
+      <div class="scan">
+        <p id="status" class="status" data-state="idle" role="status">Waiting for scan results.</p>
+        <ul id="matches" class="matches" aria-label="Protocols found" hidden></ul>
+      </div>
+
+      <section class="panel" aria-labelledby="yield-heading">
+        <label class="panel-head" for="fees-toggle">
+          <h2 id="yield-heading">Pool fees</h2>
+          <input id="fees-toggle" class="switch" type="checkbox" role="switch" checked />
+        </label>
+        <div id="fees-body" class="panel-body">
+          <div class="amount-field">
+            <label for="amount-input">Amount</label>
+            <input
+              id="amount-input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0.00"
+              aria-describedby="amount-unit"
+              value=""
+            />
+            <span id="amount-unit" class="amount-unit">USDC</span>
+          </div>
+          <div class="filters">
+            <label>
+              Min TVL
+              <select id="tvl-filter">
+                <option value="0">Any</option>
+                <option value="100000">$100K+</option>
+                <option value="1000000">$1M+</option>
+                <option value="10000000">$10M+</option>
+              </select>
+            </label>
+            <label>
+              Min 24h fees
+              <select id="fees-filter">
+                <option value="0">Any</option>
+                <option value="100">$100+</option>
+                <option value="1000">$1K+</option>
+                <option value="10000">$10K+</option>
+              </select>
+            </label>
+            <label>
+              Sort by
+              <select id="sort-by">
+                <option value="yours">Your fees</option>
+                <option value="total">24h fees</option>
+                <option value="tvl">TVL</option>
+              </select>
+            </label>
+            <button id="sort-button" class="sort-button" type="button">↓</button>
+          </div>
+          <p id="yield-note" class="yield-note" role="status">Enter a USDC amount to estimate fees.</p>
+          <ul id="yields" class="yields"></ul>
+        </div>
+      </section>
 
       <label class="format-toggle" for="format-toggle">
         <span>Number Formatter</span>
-        <input id="format-toggle" type="checkbox" role="switch" checked />
+        <input id="format-toggle" class="switch" type="checkbox" role="switch" checked />
       </label>
-
-      <section class="yield" aria-labelledby="yield-heading">
-        <h2 id="yield-heading">Pool fees</h2>
-        <label class="amount-label" for="amount-input">Amount</label>
-        <div class="amount-field">
-          <input
-            id="amount-input"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="0.00"
-            aria-describedby="amount-unit"
-            value=""
-          />
-          <span id="amount-unit" class="amount-unit">USDC</span>
-        </div>
-        <p id="yield-note" class="yield-note">Enter a USDC amount to estimate fees.</p>
-        <button id="sort-button" class="sort-button" type="button" hidden>
-          Fees: high to low ↓
-        </button>
-        <ul id="yields" class="yields"></ul>
-      </section>
     </main>
     <script src="format-number.js"></script>
     <script src="../shared/pool-rates.js"></script>

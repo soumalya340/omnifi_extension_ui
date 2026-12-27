@@ -1,6 +1,6 @@
 # OmniFi Chrome extension starter
 
-Manifest V3 starter with a popup styled in Comic Sans (falls back to Chalkboard SE / Comic Neue).
+Manifest V3 starter with a popup that matches omnifi.trade (Instrument Serif, Geist and JetBrains Mono, bundled in `fonts/`).
 
 ## Load in Chrome
 
