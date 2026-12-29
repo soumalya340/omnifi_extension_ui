@@ -25,6 +25,20 @@
         <ul id="matches" class="matches" aria-label="Protocols found" hidden></ul>
       </div>
 
+      <label class="format-toggle" for="format-toggle">
+        <span>Number Formatter</span>
+        <input id="format-toggle" class="switch" type="checkbox" role="switch" checked />
+      </label>
+      <label class="format-toggle" for="low-liquidity-toggle">
+        <span>Low liquidity warning (under $100K)</span>
+        <input id="low-liquidity-toggle" class="switch" type="checkbox" role="switch" checked />
+      </label>
+      <label class="format-toggle" for="page-fees-toggle">
+        <span>24h fees on Uniswap and PancakeSwap</span>
+        <input id="page-fees-toggle" class="switch" type="checkbox" role="switch" checked />
+      </label>
+      <p id="currency-note" class="yield-note" role="status" hidden></p>
+
       <section class="panel" aria-labelledby="yield-heading">
         <label class="panel-head" for="fees-toggle">
           <h2 id="yield-heading">Pool fees</h2>
@@ -106,20 +120,6 @@
           <ul id="yields" class="yields"></ul>
         </div>
       </section>
-
-      <label class="format-toggle" for="format-toggle">
-        <span>Number Formatter</span>
-        <input id="format-toggle" class="switch" type="checkbox" role="switch" checked />
-      </label>
-      <label class="format-toggle" for="low-liquidity-toggle">
-        <span>Low liquidity warning (under $100K)</span>
-        <input id="low-liquidity-toggle" class="switch" type="checkbox" role="switch" checked />
-      </label>
-      <label class="format-toggle" for="page-fees-toggle">
-        <span>24h fees on Uniswap and PancakeSwap</span>
-        <input id="page-fees-toggle" class="switch" type="checkbox" role="switch" checked />
-      </label>
-      <p id="currency-note" class="yield-note" role="status" hidden></p>
     </main>
     <script src="format-number.js"></script>
     <script src="../shared/pool-rates.js"></script>

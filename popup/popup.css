@@ -34,7 +34,7 @@ body {
 }
 
 body {
-  width: 384px;
+  width: 440px;
   color: var(--text);
   font: 14px/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
@@ -53,8 +53,10 @@ body {
 .popup {
   display: flex;
   flex-direction: column;
+  height: 600px;
   max-height: 600px;
-  padding: 16px 16px 0;
+  padding: 16px 16px 10px;
+  overflow: hidden;
   background: radial-gradient(closest-side, rgba(126, 196, 178, 0.13), transparent) 170px -130px / 340px 300px no-repeat;
 }
 
@@ -150,6 +152,7 @@ body {
 
 .panel {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
   padding: 16px 18px;
@@ -164,6 +167,7 @@ body {
 
 .panel-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
   margin-top: 12px;
@@ -327,9 +331,10 @@ body {
 
 /* Rows run to the panel's edges so the scrollbar sits clear of the numbers. */
 .yields {
-  min-height: 0;
+  flex: 1;
+  min-height: 180px;
   margin: 10px -18px -16px;
-  padding: 0 18px;
+  padding: 0 18px 8px;
   overflow: auto;
   border-radius: 0 0 20px 20px;
   list-style: none;
@@ -393,7 +398,7 @@ body {
 
 .format-toggle {
   flex: none;
-  padding: 12px 2px 10px;
+  padding: 8px 2px;
   color: var(--dim);
   font-size: 13px;
   cursor: pointer;

@@ -303,7 +303,10 @@ function injectAndRescan(tabId) {
       ],
     },
     () => {
-      chrome.scripting.insertCSS({ target: { tabId }, files: ["content/annotate.css"] });
+      // Browser pages refuse injection; the GET_SCAN fallback below covers them.
+      chrome.scripting
+        .insertCSS({ target: { tabId }, files: ["content/annotate.css"] })
+        .catch(() => {});
       chrome.tabs.sendMessage(tabId, { type: "RESCAN" }, TOP_FRAME, (response) => {
         if (chrome.runtime.lastError || !response) {
           chrome.runtime.sendMessage({ type: "GET_SCAN" }, render);
