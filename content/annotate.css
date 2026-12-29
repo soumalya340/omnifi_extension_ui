@@ -1,0 +1,39 @@
+/* Labels are pseudo-elements, so the sites' own DOM and text stay untouched. */
+/* Fades everything in the row except the elements leading to the warning. */
+[data-omnifi-low]:not(:hover, :focus-within):not(:has([data-omnifi-warning])),
+:is(
+    [data-omnifi-low]:not(:hover, :focus-within),
+    [data-omnifi-low]:not(:hover, :focus-within) :has([data-omnifi-warning]),
+    [data-omnifi-low]:not(:hover, :focus-within) [data-omnifi-warning]
+  )
+  > :not([data-omnifi-warning], :has([data-omnifi-warning])) {
+  opacity: 0.45;
+}
+
+[data-omnifi-warning]::after {
+  content: "⚠ " attr(data-omnifi-warning);
+  /* Zero width: the label must not widen the site's columns. */
+  flex: none;
+  width: 0;
+  margin-left: 6px;
+  color: #c2410c;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+[data-omnifi-fees]::after {
+  content: "Fees 24H " attr(data-omnifi-fees);
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+/* Uniswap right-aligns this column by shrinking the span to its text. */
+span[data-omnifi-fees] {
+  text-align: right;
+}

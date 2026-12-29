@@ -304,6 +304,7 @@
       url: location.href,
       matches,
       pools,
+      currency: globalThis.omnifiPageCurrency?.() ?? null,
       protocolCount: protocols.length,
     };
   }

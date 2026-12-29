@@ -36,6 +36,19 @@
         "popup/format-number.js",
         "content/scan.js"
       ]
+    },
+    {
+      "matches": [
+        "*://*.orca.so/*",
+        "*://*.aero.xyz/*",
+        "*://*.aerodrome.finance/*",
+        "*://*.uniswap.org/*",
+        "*://*.pancakeswap.finance/*",
+        "*://*.pancake.xyz/*"
+      ],
+      "run_at": "document_idle",
+      "css": ["content/annotate.css"],
+      "js": ["content/annotate.js"]
     }
   ]
 }

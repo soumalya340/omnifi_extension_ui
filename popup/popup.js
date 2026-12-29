@@ -251,6 +251,7 @@ function onAmountInput(event) {
 
 function render(result) {
   lastScan = result || lastScan;
+  renderCurrencyNote();
   const list = document.getElementById("matches");
   list.replaceChildren();
 
@@ -298,9 +299,11 @@ function injectAndRescan(tabId) {
         "shared/pool-rates.js",
         "popup/format-number.js",
         "content/scan.js",
+        "content/annotate.js",
       ],
     },
     () => {
+      chrome.scripting.insertCSS({ target: { tabId }, files: ["content/annotate.css"] });
       chrome.tabs.sendMessage(tabId, { type: "RESCAN" }, TOP_FRAME, (response) => {
         if (chrome.runtime.lastError || !response) {
           chrome.runtime.sendMessage({ type: "GET_SCAN" }, render);
@@ -354,9 +357,35 @@ function bindFormatToggle() {
   });
 }
 
+/** Switches the content script reads from storage to mark up the DEX page. */
+function bindPageToggles() {
+  const storage = globalThis.chrome?.storage?.local;
+  const toggles = {
+    lowLiquidityWarning: document.getElementById("low-liquidity-toggle"),
+    showPageFees: document.getElementById("page-fees-toggle"),
+  };
+  for (const [key, toggle] of Object.entries(toggles)) {
+    storage?.get({ [key]: true }, (saved) => {
+      toggle.checked = saved[key];
+    });
+    toggle.addEventListener("change", () => storage?.set({ [key]: toggle.checked }));
+  }
+}
+
+/** The $100K limit and the popup's figures only work on dollar prices. */
+function renderCurrencyNote() {
+  const note = document.getElementById("currency-note");
+  const { currency } = lastScan;
+  note.hidden = !currency || currency === "$";
+  note.textContent = note.hidden
+    ? ""
+    : `This site shows prices in ${currency}. Switch it to USD for the low liquidity warning.`;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("amount-input").addEventListener("input", onAmountInput);
   bindFormatToggle();
+  bindPageToggles();
   bindViewControls();
   renderYields();
   refreshScan();
