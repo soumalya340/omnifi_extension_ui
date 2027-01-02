@@ -1,8 +1,6 @@
 /** Pool fees controls, remembered between popups. */
 const DEFAULT_VIEW = {
   checkFees: true,
-  calculatorOpen: true,
-  filtersOpen: false,
   minTvl: 0,
   minFees24h: 0,
   sortBy: "yours",
@@ -58,21 +56,9 @@ function passesFilters(row) {
   );
 }
 
-/** What the closed Filters box says, e.g. "TVL $1M+ · Fees $1K+ · Sort: TVL ↓". */
-function filterSummary({ minTvl, minFees24h, sortBy }) {
-  const label = (select) => select.selectedOptions[0]?.textContent ?? "";
-  const parts = [];
-  if (view.minTvl) parts.push(`TVL ${label(minTvl)}`);
-  if (view.minFees24h) parts.push(`Fees ${label(minFees24h)}`);
-  parts.push(`Sort: ${label(sortBy)} ${view.feesAscending ? "↑" : "↓"}`);
-  return parts.join(" · ");
-}
-
 function bindViewControls() {
   const storage = globalThis.chrome?.storage?.local;
   const toggle = document.getElementById("fees-toggle");
-  const calculator = document.getElementById("calculator-toggle");
-  const filters = document.getElementById("filters-toggle");
   const sortButton = document.getElementById("sort-button");
   const selects = {
     minTvl: document.getElementById("tvl-filter"),
@@ -83,18 +69,8 @@ function bindViewControls() {
   const show = () => {
     toggle.checked = view.checkFees;
     document.getElementById("fees-body").hidden = !view.checkFees;
-    calculator.setAttribute("aria-expanded", String(view.calculatorOpen));
-    document.getElementById("calculator-body").hidden = !view.calculatorOpen;
     for (const [key, select] of Object.entries(selects)) select.value = String(view[key]);
-    // "Your fees" only exists while the calculator is open.
-    selects.sortBy.querySelector('[value="yours"]').disabled = !view.calculatorOpen;
-    if (!view.calculatorOpen && view.sortBy === "yours") selects.sortBy.value = "total";
-    sortButton.textContent = view.feesAscending ? "↑" : "↓";
-    filters.setAttribute("aria-expanded", String(view.filtersOpen));
-    document.getElementById("filters-body").hidden = !view.filtersOpen;
-    document.getElementById("filters-summary").textContent = view.filtersOpen
-      ? ""
-      : filterSummary(selects);
+    sortButton.classList.toggle("is-ascending", view.feesAscending);
     const order = view.feesAscending ? "Lowest first" : "Highest first";
     sortButton.title = order;
     sortButton.setAttribute("aria-label", `Sort order: ${order.toLowerCase()}`);
@@ -111,8 +87,6 @@ function bindViewControls() {
     show();
   });
   toggle.addEventListener("change", () => update({ checkFees: toggle.checked }));
-  calculator.addEventListener("click", () => update({ calculatorOpen: !view.calculatorOpen }));
-  filters.addEventListener("click", () => update({ filtersOpen: !view.filtersOpen }));
   sortButton.addEventListener("click", () => update({ feesAscending: !view.feesAscending }));
   selects.minTvl.addEventListener("change", (e) => update({ minTvl: Number(e.target.value) }));
   selects.minFees24h.addEventListener("change", (e) =>
@@ -123,6 +97,12 @@ function bindViewControls() {
 
 function formatUsd(value) {
   return `$${formatReadableNumber(Number(value.toFixed(2)))}`;
+}
+
+/** "$0.75" for a day's share: always cents below $1,000. */
+function formatDailyUsd(value) {
+  if (value > 0 && value < 0.01) return "<$0.01";
+  return value < 1000 ? `$${value.toFixed(2)}` : formatUsd(value);
 }
 
 /** Uniswap only lists pools under /explore/pools. */
@@ -136,10 +116,12 @@ function renderYields() {
   const list = document.getElementById("yields");
   const note = document.getElementById("yield-note");
   list.replaceChildren();
+  note.hidden = true;
   if (!view.checkFees) return;
 
   const pools = lastScan.pools || [];
   if (!pools.length) {
+    note.hidden = false;
     note.textContent = isUniswapWithoutPools(lastScan.url)
       ? "This Uniswap page has no pool list. Open Explore, then Pools."
       : "No pools scraped on this page yet. Reload the tab.";
@@ -147,7 +129,7 @@ function renderYields() {
   }
 
   const amount = parseAmount(document.getElementById("amount-input").value);
-  const hasAmount = view.calculatorOpen && Number.isFinite(amount) && amount > 0;
+  const hasAmount = Number.isFinite(amount) && amount > 0;
   const rows = pools.map((pool) => ({
     pool,
     tvl: pool.tvl ?? null,
@@ -163,18 +145,9 @@ function renderYields() {
   }
 
   if (!shown.length) {
+    note.hidden = false;
     note.textContent = "No pools match these filters. Try a lower minimum.";
-    return;
   }
-  const count =
-    shown.length === rows.length ? "" : `${shown.length} of ${rows.length} pools. `;
-  note.textContent =
-    count +
-    (hasAmount
-      ? "Your 24h estimate, before protocol cut."
-      : view.calculatorOpen
-        ? "Enter an amount to see your share."
-        : "Total fees each pool made in 24h.");
 }
 
 /** One pool. With no amount, the right side shows the pool's total fees instead. */
@@ -212,12 +185,12 @@ function poolRow({ pool, total, yours }, amount) {
     value.classList.add("is-empty");
     value.textContent = "No fee data";
   } else {
-    value.textContent = `${formatUsdc(yours)}/day`;
+    value.textContent = `${formatDailyUsd(yours)}/day`;
   }
   const yearly =
     amount == null || pool.yieldIsDaily ? null : estimatePoolReturn(amount, pool);
   if (pool.apyPercent != null && yearly != null) {
-    right.append(metaLine(`${formatUsdc(yearly)}/yr at ${pool.apyPercent}% APR`));
+    value.title = `${formatUsdc(yearly)}/yr at ${pool.apyPercent}% APR`;
   }
 
   li.append(left, right);

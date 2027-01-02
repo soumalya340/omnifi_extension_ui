@@ -1,6 +1,7 @@
 /**
  * Marks up the DEX's own pool list: fades and labels low-liquidity pools, and
- * shows 24h fees (24h volume * fee tier) where the site has no fees column.
+ * shows 24h fees where the site doesn't: 24h volume * fee tier, or on
+ * Aerodrome the daily average of its 48h fees.
  */
 (() => {
   const LOW_LIQUIDITY_USD = 100_000;
@@ -107,9 +108,14 @@
   }
 
   function aerodromeRows() {
+    const header = textOf(document.querySelector("[data-testid='pools-sort-fees']"));
+    const days = Number(header.match(/(\d+)\s*H\b/i)?.[1]) / 24;
     return [...document.querySelectorAll("[data-testid='pools-row']")].map((row) => ({
       row,
       tvl: row.querySelector("[data-testid='pools-amount-tvl']"),
+      // Nothing to add if the column already covers 24h, or its period is unknown.
+      fees: days > 1 ? row.querySelector("[data-testid='pools-amount-fees']") : null,
+      feeDays: days,
       label: row.querySelector("[data-testid='pools-badge-type']")?.parentElement,
     }));
   }
@@ -139,7 +145,7 @@
 
   function annotate() {
     const wanted = new Map(ATTRS.map((attr) => [attr, new Map()]));
-    for (const { row, tvl, volume, feeTier, label } of SITES[host]()) {
+    for (const { row, tvl, volume, feeTier, fees, feeDays, label } of SITES[host]()) {
       const liquidity = parseMoney(textOf(tvl));
       if (liquidity) currency = liquidity.symbol;
       // The limit is in dollars, so other currencies are never judged by it.
@@ -153,8 +159,13 @@
       }
       const traded = settings.showPageFees && volume ? parseMoney(textOf(volume)) : null;
       if (traded && feeTier != null) {
-        const fees = globalThis.poolFees24h({ volume: traded.value, feePercent: feeTier });
-        wanted.get("data-omnifi-fees").set(volume, formatFees(traded.symbol, fees));
+        const daily = globalThis.poolFees24h({ volume: traded.value, feePercent: feeTier });
+        wanted.get("data-omnifi-fees").set(volume, formatFees(traded.symbol, daily));
+      }
+      const earned = settings.showPageFees && fees ? parseMoney(textOf(fees)) : null;
+      if (earned) {
+        const average = formatFees(earned.symbol, earned.value / feeDays);
+        wanted.get("data-omnifi-fees").set(fees, `~${average}`);
       }
     }
     // Sites reuse row elements for other pools, so stale marks must go too.

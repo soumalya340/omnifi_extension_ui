@@ -34,89 +34,55 @@
         <input id="low-liquidity-toggle" class="switch" type="checkbox" role="switch" checked />
       </label>
       <label class="format-toggle" for="page-fees-toggle">
-        <span>24h fees on Uniswap and PancakeSwap</span>
+        <span>Fees 24H (Uniswap, PancakeSwap, Aero)</span>
         <input id="page-fees-toggle" class="switch" type="checkbox" role="switch" checked />
       </label>
       <p id="currency-note" class="yield-note" role="status" hidden></p>
 
       <section class="panel" aria-labelledby="yield-heading">
         <label class="panel-head" for="fees-toggle">
-          <h2 id="yield-heading">Pool fees</h2>
+          <h2 id="yield-heading">Pool Fees Calculator</h2>
           <input id="fees-toggle" class="switch" type="checkbox" role="switch" checked />
         </label>
         <div id="fees-body" class="panel-body">
-          <div class="box">
-            <button
-              id="calculator-toggle"
-              class="box-toggle"
-              type="button"
-              aria-expanded="true"
-              aria-controls="calculator-body"
-            >
-              Pool Fees Calculator
-              <svg class="chevron" viewBox="0 0 12 8" aria-hidden="true">
-                <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <div class="amount-field">
+            <input
+              id="amount-input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0"
+              aria-label="Deposit amount"
+              aria-describedby="amount-unit"
+              value="1,000"
+            />
+            <label id="amount-unit" for="amount-input">USDC</label>
+          </div>
+          <div class="filters">
+            <select id="tvl-filter" aria-label="Minimum TVL">
+              <option value="0">Any TVL</option>
+              <option value="100000">TVL $100K+</option>
+              <option value="1000000">TVL $1M+</option>
+              <option value="10000000">TVL $10M+</option>
+            </select>
+            <select id="fees-filter" aria-label="Minimum 24h fees">
+              <option value="0">Any fees</option>
+              <option value="100">Fees $100+</option>
+              <option value="1000">Fees $1K+</option>
+              <option value="10000">Fees $10K+</option>
+            </select>
+            <select id="sort-by" aria-label="Sort by">
+              <option value="yours">Your fees</option>
+              <option value="total">24h fees</option>
+              <option value="tvl">TVL</option>
+            </select>
+            <button id="sort-button" class="sort-button" type="button">
+              <svg viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M6 1.5v9M2 6.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2" />
               </svg>
             </button>
-            <div id="calculator-body" class="amount-field">
-              <label for="amount-input">Amount</label>
-              <input
-                id="amount-input"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                placeholder="0.00"
-                aria-describedby="amount-unit"
-                value=""
-              />
-              <span id="amount-unit" class="amount-unit">USDC</span>
-            </div>
           </div>
-          <div class="box">
-            <button
-              id="filters-toggle"
-              class="box-toggle"
-              type="button"
-              aria-expanded="false"
-              aria-controls="filters-body"
-            >
-              Filters
-              <span id="filters-summary" class="box-summary"></span>
-              <svg class="chevron" viewBox="0 0 12 8" aria-hidden="true">
-                <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" />
-              </svg>
-            </button>
-            <div id="filters-body" class="filters" hidden>
-              <label>
-                Min TVL
-                <select id="tvl-filter">
-                  <option value="0">Any</option>
-                  <option value="100000">$100K+</option>
-                  <option value="1000000">$1M+</option>
-                  <option value="10000000">$10M+</option>
-                </select>
-              </label>
-              <label>
-                Min 24h fees
-                <select id="fees-filter">
-                  <option value="0">Any</option>
-                  <option value="100">$100+</option>
-                  <option value="1000">$1K+</option>
-                  <option value="10000">$10K+</option>
-                </select>
-              </label>
-              <label>
-                Sort by
-                <select id="sort-by">
-                  <option value="yours">Your fees</option>
-                  <option value="total">24h fees</option>
-                  <option value="tvl">TVL</option>
-                </select>
-              </label>
-              <button id="sort-button" class="sort-button" type="button">↓</button>
-            </div>
-          </div>
-          <p id="yield-note" class="yield-note" role="status">Enter a USDC amount to estimate fees.</p>
+          <p id="yield-note" class="yield-note" role="status" hidden></p>
           <ul id="yields" class="yields"></ul>
         </div>
       </section>
